@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSAMZ - Inventory Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #7c1823;
+            --primary-dark: #5a1018;
+            --accent: #c9a227;
+            --bg: #f5f7fa;
+            --bg-secondary: #e8ecf1;
+            --card-bg: #ffffff;
+            --text: #0f1419;
+            --text-secondary: #65676b;
+            --border: #e4e6eb;
+            --success: #31a24c;
+            --danger: #ff4757;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        [data-theme="dark"] {
+            --bg: #0f1419;
+            --bg-secondary: #1a1a2e;
+            --card-bg: #1e2832;
+            --text: #f0f2f5;
+            --text-secondary: #b0b3b8;
+            --border: #2d333b;
+            --shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        [data-theme="blue"] {
+            --primary: #1e3a8a;
+            --accent: #06b6d4;
+            --bg: #f0f9ff;
+            --bg-secondary: #e0f2fe;
+        }
+        [data-theme="green"] {
+            --primary: #047857;
+            --accent: #f59e0b;
+            --bg: #f0fdf4;
+            --bg-secondary: #dcfce7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Inter, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; transition: 0.3s; overflow-x: hidden; }
+        
+        /* Basketball Court Background */
+        .basketball-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .court-line {
+            position: absolute;
+            background: rgba(201, 162, 39, 0.1);
+        }
+        .court-line.horizontal {
+            width: 100%;
+            height: 2px;
+            top: 25%;
+        }
+        .court-line.horizontal:nth-child(2) { top: 50%; }
+        .court-line.horizontal:nth-child(3) { top: 75%; }
+        .court-line.vertical {
+            width: 2px;
+            height: 100%;
+            left: 25%;
+        }
+        .court-line.vertical:nth-child(4) { left: 50%; }
+        .court-line.vertical:nth-child(5) { left: 75%; }
+        .hoop {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--accent);
+            border-radius: 50%;
+            top: 10%;
+            right: 10%;
+            animation: bounce 2s infinite;
+        }
+        .hoop::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 20px;
+            background: var(--accent);
+        }
+        .ball {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, #ff6b35, #d4380d);
+            border-radius: 50%;
+            animation: float 4s ease-in-out infinite;
+        }
+        .ball:nth-child(1) { top: 20%; left: 10%; animation-delay: 0s; }
+        .ball:nth-child(2) { top: 60%; right: 15%; animation-delay: 1s; }
+        .ball:nth-child(3) { bottom: 20%; left: 20%; animation-delay: 2s; }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 1.5rem; color: var(--text); cursor: pointer; }
+        @media (max-width: 768px) {
+            .mobile-menu-btn { display: block; }
+            .nav-links { display: none; position: absolute; top: 72px; left: 0; right: 0; background: var(--card-bg); flex-direction: column; padding: 16px; box-shadow: var(--shadow-lg); z-index: 100; }
+            .nav-links.show { display: flex; }
+            .main-grid, .stats-grid { grid-template-columns: 1fr !important; }
+            .container { padding: 20px 16px !important; }
+        }
+        
+        .navbar { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 0 24px; height: 72px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); transition: 0.3s; }
+        .nav-brand { display: flex; align-items: center; gap: 14px; }
+        .brand-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 14px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.3rem; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .brand-text h1 { font-size: 1.35rem; font-weight: 800; color: var(--text); }
+        .brand-text span { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1.5px; }
+        .nav-controls { display: flex; align-items: center; gap: 12px; }
+        
+        .lang-selector { position: relative; }
+        .lang-btn { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 0.85rem; font-weight: 600; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .lang-btn:hover { background: var(--primary); color: white; }
+        .lang-dropdown { position: absolute; top: 100%; right: 0; margin-top: 8px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; transform: translateY(-10px); transition: 0.2s; z-index: 200; }
+        .lang-dropdown.show { opacity: 1; visibility: visible; transform: translateY(0); }
+        .lang-option { padding: 12px 20px; cursor: pointer; font-size: 0.9rem; color: var(--text); }
+        .lang-option:hover { background: var(--bg-secondary); }
+        .lang-option.active { background: var(--primary); color: white; }
+        
+        .theme-toggle { display: flex; background: var(--bg-secondary); border-radius: 10px; padding: 4px; gap: 4px; }
+        .theme-btn { width: 36px; height: 36px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 1rem; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
+        .theme-btn:hover, .theme-btn.active { background: var(--primary); color: white; }
+        
+        .nav-links { display: flex; align-items: center; gap: 6px; }
+        .nav-link { padding: 10px 18px; color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-radius: 10px; transition: 0.25s; cursor: pointer; }
+        .nav-link:hover { background: var(--bg-secondary); color: var(--primary); }
+        .nav-link.active { background: var(--primary); color: white; }
+        .nav-badge { background: linear-gradient(135deg, var(--accent), #e6c84d); color: #0f1419; padding: 8px 18px; border-radius: 25px; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        
+        .container { max-width: 1280px; margin: 0 auto; padding: 40px 32px; }
+        
+        /* About Section */
+        .about-section {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 36px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            animation: slideIn 0.6s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .about-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(201,162,39,0.3) 0%, transparent 70%);
+            animation: rotate 10s linear infinite;
+        }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .about-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .about-icon {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #ff6b35, #d4380d);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: bounce 2s infinite;
+        }
+        .about-text h2 { font-size: 1.8rem; margin-bottom: 10px; }
+        .about-text p { opacity: 0.9; margin-bottom: 15px; font-size: 1rem; }
+        .creator-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.2);
+            padding: 12px 24px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+        }
+        .creator-badge i { font-size: 1.5rem; }
+        .creator-badge span { font-weight: 700; font-size: 1.1rem; }
+        
+        .page-header { margin-bottom: 36px; animation: fadeInDown 0.6s; }
+        .page-header h2 { font-size: 2rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+        .page-header p { color: var(--text-secondary); }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 36px; }
+        .stat-card { background: var(--card-bg); border-radius: 20px; padding: 28px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: 0.4s; animation: fadeInUp 0.6s forwards; opacity: 0; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 20px 20px 0 0; }
+        .stat-card { position: relative; }
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); }
+        .stat-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .stat-icon { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .stat-icon.primary { background: rgba(124,24,35,0.15); color: var(--primary); }
+        .stat-icon.accent { background: rgba(201,162,39,0.2); color: #b8941f; }
+        .stat-icon.success { background: rgba(49,162,76,0.15); color: var(--success); }
+        .stat-value { font-size: 2.5rem; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 6px; }
+        .stat-label { font-size: 0.9rem; color: var(--text-secondary); font-weight: 500; }
+        
+        .main-grid { display: grid; grid-template-columns: 420px 1fr; gap: 28px; }
+        .card { background: var(--card-bg); border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; animation: fadeInUp 0.6s forwards; animation-delay: 0.4s; opacity: 0; transition: 0.3s; }
+        .card-header { padding: 22px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; background: var(--bg-secondary); }
+        .card-header h3 { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+        .card-header i { color: var(--primary); }
+        .card-body { padding: 28px; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+        .form-group input, .form-group select { width: 100%; padding: 14px 18px; border: 2px solid var(--border); border-radius: 12px; font-size: 0.95rem; transition: 0.25s; background: var(--card-bg); color: var(--text); }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(124,24,35,0.1); }
+        
+        .btn { padding: 14px 24px; border: none; border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; width: 100%; box-shadow: 0 4px 15px rgba(124,24,35,0.3); }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(124,24,35,0.4); }
+        .btn-success { background: #31a24c; color: white; flex: 1; }
+        .btn-success:hover { transform: translateY(-2px); }
+        .btn-danger { background: #ff4757; color: white; flex: 1; }
+        .btn-danger:hover { transform: translateY(-2px); }
+        .btn-group { display: flex; gap: 14px; margin-top: 22px; }
+        
+        .btn .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .btn.loading .spinner { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .quick-add { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--border); }
+        .quick-add-title { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+        .quick-add-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .quick-btn { padding: 10px 16px; background: var(--card-bg); border: 2px solid var(--border); border-radius: 25px; font-size: 0.82rem; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.25s; display: flex; align-items: center; gap: 8px; }
+        .quick-btn:hover { background: var(--primary); color: white; border-color: var(--primary); transform: translateY(-2px); }
+        .quick-btn .spinner { display: none; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .quick-btn.loading .spinner { display: inline-block; }
+        
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 16px 20px; text-align: left; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; background: var(--bg-secondary); border-bottom: 1px solid var(--border); }
+        td { padding: 18px 20px; font-size: 0.92rem; border-bottom: 1px solid var(--border); color: var(--text); }
+        tr:hover td { background: var(--bg-secondary); }
+        .badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 20px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
+        .badge-in { background: rgba(49,162,76,0.15); color: #155724; }
+        .badge-out { background: rgba(255,71,87,0.15); color: #721c24; }
+        .product-cell { display: flex; flex-direction: column; }
+        .product-name { font-weight: 600; }
+        .product-sku { font-size: 0.75rem; color: var(--text-secondary); }
+        
+        .empty-state { text-align: center; padding: 60px 24px; color: var(--text-secondary); }
+        .empty-state i { font-size: 3.5rem; margin-bottom: 18px; opacity: 0.4; }
+        
+        .toast { position: fixed; top: 90px; right: 30px; padding: 16px 28px; border-radius: 14px; color: white; font-weight: 600; font-size: 0.95rem; transform: translateX(150%); transition: 0.4s; z-index: 1000; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-lg); }
+        .toast.show { transform: translateX(0); }
+        .toast.success { background: #31a24c; }
+        .toast.error { background: #ff4757; }
+        
+        footer { text-align: center; padding: 36px 24px; color: var(--text-secondary); font-size: 0.88rem; border-top: 1px solid var(--border); background: var(--card-bg); margin-top: 50px; }
+        footer strong { color: var(--primary); }
+        
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; visibility: hidden; transition: 0.3s; }
+        [data-theme="dark"] .loading-overlay { background: rgba(15,20,25,0.9); }
+        .loading-overlay.show { opacity: 1; visibility: visible; }
+        .loading-spinner { text-align: center; }
+        .loading-spinner .circle { width: 50px; height: 50px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 15px; }
+    </style>
+</head>
+<body data-theme="light">
+    <!-- Basketball Background -->
+    <div class="basketball-bg">
+        <div class="court-line horizontal"></div>
+        <div class="court-line horizontal"></div>
+        <div class="court-line horizontal"></div>
+        <div class="court-line vertical"></div>
+        <div class="court-line vertical"></div>
+        <div class="hoop"></div>
+        <div class="ball"></div>
+        <div class="ball"></div>
+        <div class="ball"></div>
+    </div>
+    
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="circle"></div>
+            <p id="loadingText">Loading...</p>
+        </div>
+    </div>
+    
+    <nav class="navbar">
+        <div class="nav-brand">
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()"><i class="fas fa-bars"></i></button>
+            <div class="brand-icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="brand-text">
+                <h1>CSAMZ Inventory</h1>
+                <span id="schoolSubtitle">Sto. Antonio Maria Zaccaria</span>
+            </div>
+        </div>
+        
+        <div class="nav-links" id="navLinks">
+            <a href="#" class="nav-link active" onclick="showPage('stock')" id="navStockLink"><i class="fas fa-boxes"></i> <span id="navStockText">Stock</span></a>
+            <a href="#" class="nav-link" onclick="showPage('about')" id="navAboutLink"><i class="fas fa-basketball-ball"></i> <span id="navAboutText">About</span></a>
+            <div class="nav-badge"><i class="fas fa-shield-alt"></i> <span id="navBadgeText">School System</span></div>
+        </div>
+        
+        <div class="nav-controls">
+            <div class="lang-selector">
+                <button class="lang-btn" onclick="toggleLangDropdown()"><i class="fas fa-globe"></i> <span id="currentLang">EN</span> <i class="fas fa-chevron-down"></i></button>
+                <div class="lang-dropdown" id="langDropdown">
+                    <div class="lang-option active" onclick="changeLanguage('en')">English</div>
+                    <div class="lang-option" onclick="changeLanguage('rw')">Kinyarwanda</div>
+                    <div class="lang-option" onclick="changeLanguage('fr')">Francais</div>
+                </div>
+            </div>
+            <div class="theme-toggle">
+                <button class="theme-btn active" onclick="changeTheme('light')"><i class="fas fa-sun"></i></button>
+                <button class="theme-btn" onclick="changeTheme('dark')"><i class="fas fa-moon"></i></button>
+                <button class="theme-btn" onclick="changeTheme('blue')"><i class="fas fa-water"></i></button>
+                <button class="theme-btn" onclick="changeTheme('green')"><i class="fas fa-leaf"></i></button>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container" id="mainContent">
+        <!-- About Section -->
+        <div class="about-section" id="aboutSection">
+            <div class="about-content">
+                <div class="about-icon">
+                    <i class="fas fa-basketball-ball"></i>
+                </div>
+                <div class="about-text">
+                    <h2 id="aboutTitle">About This System</h2>
+                    <p id="aboutDesc">CSAMZ Inventory Management System - Designed for efficient school stock management</p>
+                    <div class="creator-badge">
+                        <i class="fas fa-user-tie"></i>
+                        <span id="createdBy">Created by Pascal Twizeyimana</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="page-header" id="stockHeader">
+            <h2 id="pageTitle">Inventory Management</h2>
+            <p id="pageSubtitle">Manage school supplies and stock efficiently</p>
+        </div>
+        
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-header"><div class="stat-icon primary"><i class="fas fa-boxes-stacked"></i></div></div>
+                <div class="stat-value" id="totalProducts">0</div>
+                <div class="stat-label" id="statProducts">Total Products</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header"><div class="stat-icon accent"><i class="fas fa-warehouse"></i></div></div>
+                <div class="stat-value" id="totalStock">0</div>
+                <div class="stat-label" id="statStock">Items in Stock</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header"><div class="stat-icon success"><i class="fas fa-clipboard-list"></i></div></div>
+                <div class="stat-value" id="totalTransactions">0</div>
+                <div class="stat-label" id="statTransactions">Transactions</div>
+            </div>
+        </div>
+        
+        <div class="main-grid" id="mainGrid">
+            <div class="left-column">
+                <div class="card" style="margin-bottom: 28px;">
+                    <div class="card-header"><i class="fas fa-plus-circle"></i><h3 id="addProductTitle">Add New Product</h3></div>
+                    <div class="card-body">
+                        <form id="productForm">
+                            <div class="form-group"><label id="labelProductName">Product Name</label><input type="text" id="productName" placeholder="e.g., A4 Paper" required></div>
+                            <div class="form-group"><label id="labelSku">SKU Code</label><input type="text" id="productSku" placeholder="e.g., CSAMZ-001" required></div>
+                            <div class="form-group"><label id="labelQuantity">Initial Quantity</label><input type="number" id="productStock" min="0" value="0" required></div>
+                            <div class="form-group"><label id="labelCategory">Category</label><input type="text" id="productDesc" placeholder="e.g., Office"></div>
+                            <button type="submit" class="btn btn-primary" id="addProductBtn"><span class="spinner"></span><span class="btn-text"><i class="fas fa-plus"></i> <span id="btnAddProduct">Add Product</span></span></button>
+                        </form>
+                        <div class="quick-add">
+                            <div class="quick-add-title" id="quickAddTitle">Quick Add School Items</div>
+                            <div class="quick-add-grid">
+                                <button class="quick-btn" onclick="addSample('Chalk Boxes','CSAMZ-CHK-001',50,'Classroom')"><span>Chalk</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('Whiteboard Markers','CSAMZ-MRK-002',30,'Classroom')"><span>Markers</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('A4 Paper','CSAMZ-PAP-003',25,'Office')"><span>Paper</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('Lab Chemicals','CSAMZ-LAB-004',10,'Science')"><span>Lab</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('Sports Equipment','CSAMZ-SPT-005',15,'PE')"><span>Sports</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('Library Books','CSAMZ-LIB-006',100,'Library')"><span>Books</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('Cleaning Supplies','CSAMZ-CLN-007',20,'Maintenance')"><span>Clean</span><span class="spinner"></span></button>
+                                <button class="quick-btn" onclick="addSample('First Aid Kit','CSAMZ-MED-008',5,'Medical')"><span>First Aid</span><span class="spinner"></span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header"><i class="fas fa-exchange-alt"></i><h3 id="stockOpsTitle">Stock In / Stock Out</h3></div>
+                    <div class="card-body">
+                        <form id="stockForm">
+                            <div class="form-group"><label id="labelSelectProduct">Select Product</label><select id="stockProduct" required><option value="" id="optChoose">Choose product...</option></select></div>
+                            <div class="form-group"><label id="labelQty">Quantity</label><input type="number" id="stockQuantity" min="1" value="1" required></div>
+                            <div class="form-group"><label id="labelNotes">Notes</label><input type="text" id="stockNotes" placeholder="e.g., Weekly delivery"></div>
+                            <div class="btn-group">
+                                <button type="submit" name="action" value="stockin" class="btn btn-success" id="stockInBtn"><span class="spinner"></span><span class="btn-text"><i class="fas fa-arrow-down"></i> <span id="btnStockIn">Stock In</span></span></button>
+                                <button type="submit" name="action" value="stockout" class="btn btn-danger" id="stockOutBtn"><span class="spinner"></span><span class="btn-text"><i class="fas fa-arrow-up"></i> <span id="btnStockOut">Stock Out</span></span></button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-header"><i class="fas fa-history"></i><h3 id="transactionsTitle">Recent Transactions</h3></div>
+                    <div class="card-body" style="padding:0;">
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th id="thType">Type</th><th id="thProduct">Product</th><th id="thQty">Qty</th><th id="thNotes">Notes</th><th id="thDate">Date</th></tr></thead>
+                                <tbody id="transactionsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer><p><strong>CSAMZ</strong> - <span id="footerText">Colegio Sto. Antonio Maria Zaccaria | Inventory Management</span></p></footer>
+    <div id="toast" class="toast"></div>
+    
+    <script>
+    const API_URL = "http://localhost:3000/api";
+    const t = {
+        en: { loading:"Loading...", schoolSubtitle:"Sto. Antonio Maria Zaccaria", navStock:"Stock", navAbout:"About", navBadge:"School System", pageTitle:"Inventory Management", pageSubtitle:"Manage school supplies efficiently", statProducts:"Total Products", statStock:"Items in Stock", statTransactions:"Transactions", addProductTitle:"Add New Product", labelProductName:"Product Name", labelSku:"SKU Code", labelQuantity:"Initial Quantity", labelCategory:"Category", btnAddProduct:"Add Product", quickAddTitle:"Quick Add School Items", stockOpsTitle:"Stock In / Stock Out", labelSelectProduct:"Select Product", labelQty:"Quantity", labelNotes:"Notes", optChoose:"Choose product...", btnStockIn:"Stock In", btnStockOut:"Stock Out", transactionsTitle:"Recent Transactions", thType:"Type", thProduct:"Product", thQty:"Qty", thNotes:"Notes", thDate:"Date", footerText:"Colegio Sto. Antonio Maria Zaccaria | Inventory Management", productAdded:"Product added!", stockAdded:"Stock added!", stockRemoved:"Stock removed!", alreadyExists:"Already exists", failed:"Failed", noTransactions:"No transactions yet", chalk:"Chalk", markers:"Markers", paper:"Paper", lab:"Lab", sports:"Sports", books:"Books", clean:"Clean", firstAid:"First Aid", aboutTitle:"About This System", aboutDesc:"CSAMZ Inventory Management System - Designed for efficient school stock management", createdBy:"Created by Pascal Twizeyimana" },
+        rw: { loading:"Birakira...", schoolSubtitle:"Sto. Antonio Maria Zaccaria", navStock:"Stock", navAbout:"Ibyerekeye", navBadge:"Ikigo cy ishuri", pageTitle:"Imicungire y Ibyakoresha", pageSubtitle:"Mugire umushinga w ibyikoresho", statProducts:"Ibyakoresha Byose", statStock:"Ibyakoresha Muri Stock", statTransactions:"Ibimenyetso", addProductTitle:"Froduka Igicuruzwa", labelProductName:"Izina ry Igicuruzwa", labelSku:"Kode ya SKU", labelQuantity:"Ingano y Icyongole", labelCategory:"Ikiciro", btnAddProduct:"Froduka", quickAddTitle:"Froduka Vuba", stockOpsTitle:"Kugira / Kugura", labelSelectProduct:"Hitamo Igicuruzwa", labelQty:"Ingano", labelNotes:"Ibibutso", optChoose:"Hitamo...", btnStockIn:"Injira", btnStockOut:"Muka", transactionsTitle:"Ibimenyetso Biheruka", thType:"Ubwoko", thProduct:"Igicuruzwa", thQty:"Ingano", thNotes:"Ibibutso", thDate:"Itariki", footerText:"CSAMZ - Koleji Sto. Antonio Maria Zaccaria", productAdded:"Igicuruzwa cyongewe!", stockAdded:"Stock yongerewe!", stockRemoved:"Stock yagabanye!", alreadyExists:"Iryo rico ryibasiwe", failed:"Byanze", noTransactions:"Nta menyetso", chalk:"Ikime", markers:"Makera", paper:"Papayi", lab:"Lab", sports:"Siporo", books:"Ibitabo", clean:"Kumesa", firstAid:"Firo", aboutTitle:"Ibyerekeye", aboutDesc:"CSAMZ - Sisitemu y Imicungire y Ibyakoresha", createdBy:"Yifashishije na Pascal Twizeyimana" },
+        fr: { loading:"Chargement...", schoolSubtitle:"Sto. Antonio Maria Zaccaria", navStock:"Stock", navAbout:"A propos", navBadge:"Systeme Scolaire", pageTitle:"Gestion des Stocks", pageSubtitle:"Gerez les fournitures scolaires", statProducts:"Total Produits", statStock:"Articles en Stock", statTransactions:"Transactions", addProductTitle:"Ajouter un Produit", labelProductName:"Nom du Produit", labelSku:"Code SKU", labelQuantity:"Quantite Initiale", labelCategory:"Categorie", btnAddProduct:"Ajouter", quickAddTitle:"Ajout Rapide", stockOpsTitle:"Entree / Sortie Stock", labelSelectProduct:"Selectionner Produit", labelQty:"Quantite", labelNotes:"Notes", optChoose:"Choisir...", btnStockIn:"Entree", btnStockOut:"Sortie", transactionsTitle:"Transactions Recentes", thType:"Type", thProduct:"Produit", thQty:"Qte", thNotes:"Notes", thDate:"Date", footerText:"CSAMZ - Colegio Sto. Antonio Maria Zaccaria", productAdded:"Produit ajoute!", stockAdded:"Stock ajoute!", stockRemoved:"Stock retire!", alreadyExists:"Existe deja", failed:"Echoue", noTransactions:"Aucune transaction", chalk:"Craie", markers:"Marqueurs", paper:"Papier", lab:"Labo", sports:"Sport", books:"Livres", clean:"Nettoyage", firstAid:"Premiers Soins", aboutTitle:"A propos", aboutDesc:"CSAMZ - Systeme de Gestion des Stocks", createdBy:"Cree par Pascal Twizeyimana" }
+    };
+    let currentLang = "en";
+    
+    function showPage(page) {
+        const mainContent = document.getElementById('mainContent');
+        const aboutSection = document.getElementById('aboutSection');
+        const stockHeader = document.getElementById('stockHeader');
+        const statsGrid = document.getElementById('statsGrid');
+        const mainGrid = document.getElementById('mainGrid');
+        
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        
+        if (page === 'about') {
+            document.getElementById('navAboutLink').classList.add('active');
+            stockHeader.style.display = 'none';
+            statsGrid.style.display = 'none';
+            mainGrid.style.display = 'none';
+        } else {
+            document.getElementById('navStockLink').classList.add('active');
+            stockHeader.style.display = 'block';
+            statsGrid.style.display = 'grid';
+            mainGrid.style.display = 'grid';
+        }
+    }
+    
+    function changeLanguage(lang) {
+        currentLang = lang;
+        document.getElementById("currentLang").textContent = lang.toUpperCase();
+        document.getElementById("langDropdown").classList.remove("show");
+        const x = t[lang];
+        document.getElementById("schoolSubtitle").textContent = x.schoolSubtitle;
+        document.getElementById("navStockText").textContent = x.navStock;
+        document.getElementById("navAboutText").textContent = x.navAbout;
+        document.getElementById("navBadgeText").textContent = x.navBadge;
+        document.getElementById("pageTitle").textContent = x.pageTitle;
+        document.getElementById("pageSubtitle").textContent = x.pageSubtitle;
+        document.getElementById("statProducts").textContent = x.statProducts;
+        document.getElementById("statStock").textContent = x.statStock;
+        document.getElementById("statTransactions").textContent = x.statTransactions;
+        document.getElementById("addProductTitle").textContent = x.addProductTitle;
+        document.getElementById("labelProductName").textContent = x.labelProductName;
+        document.getElementById("labelSku").textContent = x.labelSku;
+        document.getElementById("labelQuantity").textContent = x.labelQuantity;
+        document.getElementById("labelCategory").textContent = x.labelCategory;
+        document.getElementById("btnAddProduct").textContent = x.btnAddProduct;
+        document.getElementById("quickAddTitle").textContent = x.quickAddTitle;
+        document.getElementById("stockOpsTitle").textContent = x.stockOpsTitle;
+        document.getElementById("labelSelectProduct").textContent = x.labelSelectProduct;
+        document.getElementById("labelQty").textContent = x.labelQty;
+        document.getElementById("labelNotes").textContent = x.labelNotes;
+        document.getElementById("optChoose").textContent = x.optChoose;
+        document.getElementById("btnStockIn").textContent = x.btnStockIn;
+        document.getElementById("btnStockOut").textContent = x.btnStockOut;
+        document.getElementById("transactionsTitle").textContent = x.transactionsTitle;
+        document.getElementById("thType").textContent = x.thType;
+        document.getElementById("thProduct").textContent = x.thProduct;
+        document.getElementById("thQty").textContent = x.thQty;
+        document.getElementById("thNotes").textContent = x.thNotes;
+        document.getElementById("thDate").textContent = x.thDate;
+        document.getElementById("footerText").textContent = x.footerText;
+        document.getElementById("loadingText").textContent = x.loading;
+        document.getElementById("aboutTitle").textContent = x.aboutTitle;
+        document.getElementById("aboutDesc").textContent = x.aboutDesc;
+        document.getElementById("createdBy").textContent = x.createdBy;
+        document.querySelectorAll(".quick-btn span:first-child")[0].textContent = x.chalk;
+        document.querySelectorAll(".quick-btn span:first-child")[1].textContent = x.markers;
+        document.querySelectorAll(".quick-btn span:first-child")[2].textContent = x.paper;
+        document.querySelectorAll(".quick-btn span:first-child")[3].textContent = x.lab;
+        document.querySelectorAll(".quick-btn span:first-child")[4].textContent = x.sports;
+        document.querySelectorAll(".quick-btn span:first-child")[5].textContent = x.books;
+        document.querySelectorAll(".quick-btn span:first-child")[6].textContent = x.clean;
+        document.querySelectorAll(".quick-btn span:first-child")[7].textContent = x.firstAid;
+        loadTransactions();
+    }
+    
+    function toggleLangDropdown() { document.getElementById("langDropdown").classList.toggle("show"); }
+    document.addEventListener("click", function(e) { if(!e.target.closest(".lang-selector")) document.getElementById("langDropdown").classList.remove("show"); });
+    function changeTheme(theme) { document.body.setAttribute("data-theme", theme); document.querySelectorAll(".theme-btn").forEach(b => b.classList.remove("active")); event.target.closest(".theme-btn").classList.add("active"); }
+    function toggleMobileMenu() { document.getElementById("navLinks").classList.toggle("show"); }
+    function showLoading() { document.getElementById("loadingOverlay").classList.add("show"); }
+    function hideLoading() { document.getElementById("loadingOverlay").classList.remove("show"); }
+    
+    function showToast(msg, type) {
+        const x = t[currentLang];
+        let message = msg === "added" ? x.productAdded : msg === "stockAdded" ? x.stockAdded : msg === "stockRemoved" ? x.stockRemoved : msg === "exists" ? x.alreadyExists : type === "error" ? x.failed : msg;
+        const toast = document.getElementById("toast");
+        toast.innerHTML = "<i class=\"fas fa-" + (type === "success" ? "check-circle" : "exclamation-circle") + "\"></i> " + message;
+        toast.className = "toast " + type + " show";
+        setTimeout(() => toast.classList.remove("show"), 3500);
+    }
+    
+    async function loadStats() {
+        try { const res = await fetch(API_URL + "/stats"); const data = await res.json(); if(data.success) { animateValue("totalProducts", parseInt(document.getElementById("totalProducts").textContent), data.data.totalProducts, 500); animateValue("totalStock", parseInt(document.getElementById("totalStock").textContent), data.data.totalStock, 500); animateValue("totalTransactions", parseInt(document.getElementById("totalTransactions").textContent), data.data.totalTransactions, 500); } } catch(e) { console.error("Failed"); }
+    }
+    function animateValue(id, start, end, dur) { if(start === end) return; const el = document.getElementById(id); const step = Math.abs(Math.floor(dur / Math.abs(end - start))); let cur = start; const tim = setInterval(() => { cur += (end > start ? 1 : -1); el.textContent = cur; if(cur === end) clearInterval(tim); }, Math.max(step, 10)); }
+    
+    async function loadProducts() {
+        try { const res = await fetch(API_URL + "/products"); const data = await res.json(); if(data.success) { const sel = document.getElementById("stockProduct"); sel.innerHTML = "<option value=\"\" id=\"optChoose\">" + t[currentLang].optChoose + "</option>"; data.data.forEach(p => { sel.innerHTML += "<option value=\"" + p.id + "\">" + p.name + " (" + p.sku + ")</option>"; }); } } catch(e) { console.error("Failed"); }
+    }
+    
+    async function loadTransactions() {
+        try { const res = await fetch(API_URL + "/transactions"); const data = await res.json(); const tbody = document.getElementById("transactionsBody"); const x = t[currentLang]; tbody.innerHTML = ""; if(data.success && data.data.length > 0) { data.data.forEach(tr => { const date = new Date(tr.created_at).toLocaleDateString(); const cls = tr.type === "STOCK_IN" ? "badge-in" : "badge-out"; const icon = tr.type === "STOCK_IN" ? "fa-arrow-down" : "fa-arrow-up"; const typ = tr.type === "STOCK_IN" ? (currentLang === "rw" ? "Injira" : currentLang === "fr" ? "Entree" : "IN") : (currentLang === "rw" ? "Muka" : currentLang === "fr" ? "Sortie" : "OUT"); tbody.innerHTML += "<tr><td><span class=\"badge " + cls + "\"><i class=\"fas " + icon + "\"></i> " + typ + "</span></td><td><div class=\"product-cell\"><span class=\"product-name\">" + tr.product_name + "</span><span class=\"product-sku\">" + tr.sku + "</span></div></td><td>" + tr.quantity + "</td><td>" + (tr.notes || "-") + "</td><td>" + date + "</td></tr>"; }); } else { tbody.innerHTML = "<tr><td colspan=\"5\" class=\"empty-state\"><i class=\"fas fa-inbox\"></i><p>" + x.noTransactions + "</p></td></tr>"; } } catch(e) { console.error("Failed"); }
+    }
+    
+    async function addSample(name, sku, qty, desc) {
+        const btn = event.currentTarget;
+        btn.classList.add("loading");
+        showLoading();
+        try { const res = await fetch(API_URL + "/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({name, sku, initialStock: qty, description: desc }) }); const result = await res.json(); if(result.success) { showToast("added"); loadStats(); loadProducts(); setTimeout(loadTransactions, 300); } else { showToast("exists", "error"); } } catch(e) { showToast("error", "error"); } finally { btn.classList.remove("loading"); hideLoading(); }
+    }
+    
+    document.getElementById("productForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById("addProductBtn");
+        btn.classList.add("loading");
+        const data = { name: document.getElementById("productName").value, sku: document.getElementById("productSku").value, initialStock: parseInt(document.getElementById("productStock").value), description: document.getElementById("productDesc").value };
+        try { const res = await fetch(API_URL + "/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); const result = await res.json(); if(result.success) { showToast("added"); e.target.reset(); loadStats(); loadProducts(); } else { showToast(result.error, "error"); } } catch(e) { showToast("error", "error"); } finally { btn.classList.remove("loading"); }
+    });
+    
+    document.getElementById("stockForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const action = formData.get("action");
+        const btnId = action === "stockin" ? "stockInBtn" : "stockOutBtn";
+        document.getElementById(btnId).classList.add("loading");
+        const data = { productId: parseInt(document.getElementById("stockProduct").value), quantity: parseInt(document.getElementById("stockQuantity").value), notes: document.getElementById("stockNotes").value };
+        try { const res = await fetch(API_URL + "/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); const result = await res.json(); if(result.success) { showToast(action === "stockin" ? "stockAdded" : "stockRemoved"); e.target.reset(); loadStats(); loadProducts(); loadTransactions(); } else { showToast(result.error, "error"); } } catch(e) { showToast("error", "error"); } finally { document.getElementById(btnId).classList.remove("loading"); }
+    });
+    
+    loadStats(); loadProducts(); loadTransactions(); setInterval(loadTransactions, 5000);
+    </script>
+</body>
+</html>
+
